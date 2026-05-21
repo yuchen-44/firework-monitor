@@ -1,0 +1,12 @@
+{
+  "name": "firework-monitor-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Blynk data dashboard for an ESP32 firework safety monitor.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

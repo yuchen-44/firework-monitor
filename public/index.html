@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Firework Monitor</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div>
+          <p class="eyebrow">ESP32 Blynk</p>
+          <h1>Firework Monitor</h1>
+        </div>
+
+        <form class="panel settings-panel" id="settingsForm">
+          <label>
+            <span>Blynk Auth Token</span>
+            <input id="tokenInput" name="token" type="password" autocomplete="off" placeholder="Your Blynk Auth Token">
+          </label>
+
+          <label>
+            <span>Blynk Server</span>
+            <input id="serverInput" name="server" type="text" autocomplete="off" value="blynk.cloud">
+          </label>
+
+          <label>
+            <span>Refresh Interval</span>
+            <select id="intervalInput" name="interval">
+              <option value="1000">1 sec</option>
+              <option value="2000" selected>2 sec</option>
+              <option value="5000">5 sec</option>
+              <option value="10000">10 sec</option>
+            </select>
+          </label>
+
+          <div class="button-row">
+            <button class="primary" id="connectButton" type="submit">Connect</button>
+            <button id="pauseButton" type="button" disabled>Pause</button>
+          </div>
+        </form>
+
+        <div class="panel thresholds">
+          <h2>Alarm Thresholds</h2>
+          <dl>
+            <div>
+              <dt>Temperature</dt>
+              <dd>&gt; 35°C</dd>
+            </div>
+            <div>
+              <dt>Humidity</dt>
+              <dd>&gt; 80%</dd>
+            </div>
+            <div>
+              <dt>Gas Level</dt>
+              <dd>&gt; 70%</dd>
+            </div>
+            <div>
+              <dt>Light</dt>
+              <dd>&gt; 2000 lx</dd>
+            </div>
+            <div>
+              <dt>Flame</dt>
+              <dd>Detected</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="panel logic-panel">
+          <h2>MQ2 Logic</h2>
+          <p>The MQ2 raw ADC value is mapped from 1000-3500 into a 0-100% gas level.</p>
+          <p class="formula">Gas level % = constrain(map(raw, 1000, 3500, 0, 100), 0, 100)</p>
+        </div>
+      </aside>
+
+      <main class="dashboard">
+        <section class="status-band" id="statusBand">
+          <div>
+            <p class="eyebrow">Live Status</p>
+            <h2 id="alarmTitle">Waiting for connection</h2>
+          </div>
+          <div class="status-meta">
+            <span id="deviceStatus" class="pill neutral">Offline</span>
+            <span id="lastUpdated">--</span>
+          </div>
+        </section>
+
+        <section class="metrics-grid" aria-label="Sensor data">
+          <article class="metric-card temperature" data-risk="normal">
+            <div>
+              <span class="metric-label">Temperature V0</span>
+              <strong id="temperatureValue">--</strong>
+            </div>
+            <span class="unit">°C</span>
+          </article>
+
+          <article class="metric-card humidity" data-risk="normal">
+            <div>
+              <span class="metric-label">Humidity V1</span>
+              <strong id="humidityValue">--</strong>
+            </div>
+            <span class="unit">%</span>
+          </article>
+
+          <article class="metric-card gas" data-risk="normal">
+            <div>
+              <span class="metric-label">Gas Level V6</span>
+              <strong id="gasPercentValue">--</strong>
+            </div>
+            <span class="unit">%</span>
+          </article>
+
+          <article class="metric-card mq2" data-risk="normal">
+            <div>
+              <span class="metric-label">MQ2 Raw V3</span>
+              <strong id="mq2Value">--</strong>
+            </div>
+            <span class="unit">ADC</span>
+          </article>
+
+          <article class="metric-card light" data-risk="normal">
+            <div>
+              <span class="metric-label">Light V4</span>
+              <strong id="luxValue">--</strong>
+            </div>
+            <span class="unit">lx</span>
+          </article>
+
+          <article class="metric-card flame" data-risk="normal">
+            <div>
+              <span class="metric-label">Flame V5</span>
+              <strong id="flameValue">--</strong>
+            </div>
+            <span class="unit">Status</span>
+          </article>
+        </section>
+
+        <section class="trend-section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Last 60 Samples</p>
+              <h2>Data Trends</h2>
+            </div>
+            <button id="clearHistoryButton" type="button">Clear Trends</button>
+          </div>
+
+          <div class="chart-grid">
+            <article class="chart-panel">
+              <div class="chart-title">
+                <span>Temperature</span>
+                <b id="temperatureRange">--</b>
+              </div>
+              <canvas id="temperatureChart" width="480" height="180"></canvas>
+            </article>
+
+            <article class="chart-panel">
+              <div class="chart-title">
+                <span>Humidity</span>
+                <b id="humidityRange">--</b>
+              </div>
+              <canvas id="humidityChart" width="480" height="180"></canvas>
+            </article>
+
+            <article class="chart-panel">
+              <div class="chart-title">
+                <span>Gas Level</span>
+                <b id="gasRange">--</b>
+              </div>
+              <canvas id="gasChart" width="480" height="180"></canvas>
+            </article>
+
+            <article class="chart-panel">
+              <div class="chart-title">
+                <span>Light</span>
+                <b id="luxRange">--</b>
+              </div>
+              <canvas id="luxChart" width="480" height="180"></canvas>
+            </article>
+          </div>
+        </section>
+
+        <section class="event-strip" aria-label="Event log">
+          <div class="section-heading compact">
+            <div>
+              <p class="eyebrow">Events</p>
+              <h2>Recent Log</h2>
+            </div>
+          </div>
+          <ol id="eventLog" class="event-log"></ol>
+        </section>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

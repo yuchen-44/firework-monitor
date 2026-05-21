@@ -1,0 +1,11 @@
+.DS_Store
+.env
+node_modules/
+npm-debug.log*
+
+# Submission/support artifacts that are not needed for the public website
+*.docx
+~$*.docx
+outputs/
+build_gen37_source_code_explanation.py
+final_code_commented.txt
